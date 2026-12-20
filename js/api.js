@@ -7,7 +7,11 @@ const URL0 = (S.SUPABASE_URL || '').replace(/\/$/, '');
 
 /* ---------------- Supabase (REST) ---------------- */
 function headers(token, extra) {
-  return Object.assign({ apikey: S.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + (token || S.SUPABASE_ANON_KEY) }, extra || {});
+  const h = { apikey: S.SUPABASE_ANON_KEY };
+  // new "sb_publishable_" keys go only in apikey; old JWT anon keys / user tokens also go in Authorization
+  const bearer = token || (S.SUPABASE_ANON_KEY.startsWith('eyJ') ? S.SUPABASE_ANON_KEY : '');
+  if (bearer) h.Authorization = 'Bearer ' + bearer;
+  return Object.assign(h, extra || {});
 }
 async function check(res) {
   if (res.ok) { const t = await res.text(); return t ? JSON.parse(t) : null; }

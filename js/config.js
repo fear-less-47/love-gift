@@ -5,8 +5,8 @@
    (everything is saved only in your own browser — for testing)
    ===================================================== */
 window.SITE = {
-  SUPABASE_URL: "",        // e.g. "https://abcdxyz.supabase.co"
-  SUPABASE_ANON_KEY: "",   // the "anon public" key (safe to put here)
+  SUPABASE_URL: "https://hxujtlajxcpprbmumaen.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_LiuYI6WFmNGFzk24gKefOg_d_AAbsiB",   // publishable key (safe to be public)
   BUCKET: "gifts",
 
   BRAND: "Love Gift",      // your brand name shown on the builder
