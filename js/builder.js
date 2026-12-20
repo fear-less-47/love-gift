@@ -25,19 +25,25 @@ const TEXT_KEYS = ['giftCaption', 'giftHint', 'heroTitle', 'heroSubtitle', 'lock
 
 /* ---------------- image helpers ---------------- */
 async function processImage(file, max, keepPng) {
-  let bmp;
+  let bmp = null, url = null;
   try { bmp = await createImageBitmap(file); }
   catch (e) {
-    bmp = await new Promise((ok, bad) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => bad(new Error('img')); im.src = URL.createObjectURL(file); });
+    url = URL.createObjectURL(file);
+    bmp = await new Promise((ok, bad) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => bad(new Error('img')); im.src = url; });
   }
   const w = bmp.width, h = bmp.height, s = Math.min(1, max / Math.max(w, h));
-  const cv = document.createElement('canvas'); cv.width = Math.round(w * s); cv.height = Math.round(h * s);
+  const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w * s)); cv.height = Math.max(1, Math.round(h * s));
   const cx = cv.getContext('2d');
   const png = keepPng && /png|webp|gif/.test(file.type);
   if (!png) { cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); }
   cx.drawImage(bmp, 0, 0, cv.width, cv.height);
   const type = png ? 'image/png' : 'image/jpeg';
   const blob = await new Promise(r => cv.toBlob(r, type, .85));
+  // free memory right away (iPhone Safari has a small limit for canvases)
+  try { if (bmp.close) bmp.close(); } catch (e) {}
+  if (url) URL.revokeObjectURL(url);
+  cv.width = cv.height = 0;
+  if (!blob) throw new Error('canvas');
   return addFile(blob, type);
 }
 function addFile(blob, type) {
@@ -241,7 +247,7 @@ let restartT = null;
 const restartIfPlaying = () => { if (!trimPlayer) return; clearTimeout(restartT); restartT = setTimeout(() => { stopTrim(); playTrim(); }, 350); };
 function playTrim() {
   if (!trimBuf) return;
-  try { AudioLoop.ctx().resume(); } catch (e) {}
+  try { AudioLoop.unlock(); } catch (e) {}
   trimPlayer = AudioLoop.play(AudioLoop.makeLoop(trimBuf, st.musicStart, st.musicEnd), 0.3);
   $('tPlay').textContent = '■ Stop';
 }
@@ -304,7 +310,7 @@ function friendly(e) {
   const m = (e && e.message) || ''; for (const k in FRIENDLY) if (m.includes(k)) return FRIENDLY[k];
   if (/Failed to fetch|NetworkError|network/i.test(m)) return 'Internet problem. Check your connection and try again.';
   if (/Payload too large|413|maximum allowed size/i.test(m)) return 'One of the files is too large.';
-  return 'Something went wrong (' + m + '). Please try again.';
+  return 'Something went wrong (' + (m || (e && (e.name || String(e))) || 'unknown') + '). Please try again.';
 }
 const ext = t => /png/.test(t) ? 'png' : /jpe?g/.test(t) ? 'jpg' : /mpeg|mp3/.test(t) ? 'mp3' : /mp4|m4a|aac/.test(t) ? 'm4a' : /ogg/.test(t) ? 'ogg' : /wav/.test(t) ? 'wav' : 'bin';
 const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.toString(16).padStart(2, '0')).join('');

@@ -109,7 +109,7 @@ function start(D) {
   const playMusic = async () => {
     if (fallback) { fallback.play().then(() => { mBtn.style.display = 'block'; mBtn.classList.add('on'); }).catch(() => {}); return; }
     if (!loadP) return;
-    try { AudioLoop.ctx().resume(); } catch (e) {}           // unlock audio inside the tap
+    try { AudioLoop.unlock(); } catch (e) {}                 // unlock audio inside the tap (iPhone: also ignores silent switch)
     await loadP; if (!loopBuf) return;
     if (!music) music = AudioLoop.play(loopBuf, 1.5); else music.resume();
     mBtn.style.display = 'block'; mBtn.classList.add('on');
