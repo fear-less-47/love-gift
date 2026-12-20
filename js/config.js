@@ -1,0 +1,20 @@
+/* =====================================================
+   SITE SETTINGS — fill these in after you create Supabase
+   (see README.md, step 3)
+   Leave SUPABASE_URL empty to run in DEMO mode
+   (everything is saved only in your own browser — for testing)
+   ===================================================== */
+window.SITE = {
+  SUPABASE_URL: "",        // e.g. "https://abcdxyz.supabase.co"
+  SUPABASE_ANON_KEY: "",   // the "anon public" key (safe to put here)
+  BUCKET: "gifts",
+
+  BRAND: "Love Gift",      // your brand name shown on the builder
+  WHATSAPP: "",            // your WhatsApp number for "buy a code", e.g. "923001234567"
+
+  PASSKEY_MIN: 4,
+  PASSKEY_MAX: 8,
+  MAX_GALLERY_PHOTOS: 20,
+  MAX_MOMENTS: 8,
+  MAX_FLOWERS: 4
+};
