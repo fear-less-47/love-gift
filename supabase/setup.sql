@@ -31,6 +31,12 @@ alter table public.access_codes enable row level security;
 alter table public.gifts        enable row level security;
 alter table public.admins       enable row level security;
 
+-- table permissions (new projects don't grant these automatically);
+-- the row-level security rules below still decide who sees what
+revoke all on public.access_codes, public.gifts, public.admins from anon;
+grant select, insert, update, delete on public.access_codes to authenticated;
+grant select, delete on public.gifts to authenticated;
+
 -- ---------- helpers ----------
 create or replace function public.is_admin() returns boolean
 language sql stable security definer set search_path = public as $$
