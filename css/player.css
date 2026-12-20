@@ -182,7 +182,7 @@ img{-webkit-user-drag:none}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
 
 #roseDeco{transition:opacity .6s}
-#roseDeco img{width:100%;display:block}
+#roseDeco img{width:100%;display:block;max-height:46vh;object-fit:contain;object-position:left top}
 .pk-dots.checking{animation:checkPulse .9s ease-in-out infinite}
 @keyframes checkPulse{50%{opacity:.4}}
 .empty-gallery{text-align:center;font-family:'Caveat',cursive;font-size:22px;color:#8a5a4a;padding:30px 0}
