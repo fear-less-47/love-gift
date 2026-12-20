@@ -6,7 +6,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;
 
 /* ---------------- state ---------------- */
 const DEFAULTS = {
-  flowers: ['d:rose:pink', 'd:rose:peach', 'd:rose:cream'], deco: 'd:roses:red',
+  flowers: ['lib:red-hibiscus', 'lib:pink-blossom', 'lib:white-dahlia'], deco: 'lib:blue-blossom',
   giftCaption: 'For you, my love.', giftHint: '(tap to open)',
   heroTitle: 'From me to you.', heroSubtitle: 'This is how much I love you.', hero: null,
   moments: [

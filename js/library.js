@@ -8,13 +8,17 @@ window.LIBRARY = {
   // Flowers that rain down at the start + spin in the loading wreath
   // (single flower heads, seen from the top, look best)
   blooms: [
-    // { id: "red-rose",   name: "Red rose",   src: "assets/flowers/red-rose.png" },
-    // { id: "pink-peony", name: "Pink peony", src: "assets/flowers/pink-peony.png" },
+    { id: "red-hibiscus",   name: "Red hibiscus",   src: "assets/flowers/red-hibiscus.webp" },
+    { id: "pink-blossom",   name: "Pink blossom",   src: "assets/flowers/pink-blossom.webp" },
+    { id: "white-dahlia",   name: "White dahlia",   src: "assets/flowers/white-dahlia.webp" },
+    { id: "orange-gerbera", name: "Orange gerbera", src: "assets/flowers/orange-gerbera.webp" },
   ],
 
   // Flowers WITH branches/stems — hang in the top corner of the page
   branches: [
-    // { id: "rose-branch", name: "Rose branch", src: "assets/flowers/rose-branch.png" },
+    { id: "blue-blossom",      name: "Blue blossom",  src: "assets/flowers/blue-blossom.webp" },
+    { id: "white-jasmine",     name: "White jasmine", src: "assets/flowers/white-jasmine.webp" },
+    { id: "orange-white-vine", name: "Flower vine",   src: "assets/flowers/orange-white-vine.webp" },
   ],
 
   // Background songs clients can pick (put mp3 files in assets/music/)
