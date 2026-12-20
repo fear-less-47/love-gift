@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>For You 💌</title>
+<meta property="og:title" content="A gift for you 💌">
+<meta property="og:description" content="Someone made something special for you. Tap to open.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/player.css">
+</head>
+<body>
+<div id="status"><div class="spin">💗</div><p class="small">opening your gift…</p></div>
+
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/crypto.js"></script>
+<script src="js/flowers.js"></script>
+<script src="js/player.js"></script>
+<script>
+(async function () {
+  const q = new URLSearchParams(location.search);
+  const status = document.getElementById('status');
+  const show = (big, small) => { status.innerHTML = `<p class="big">${big}</p><p class="small">${small || ''}</p>`; };
+  const begin = data => { GiftPlayer.start(data); status.remove(); };
+
+  /* plain (unencrypted) data — used by the builder's preview and the demo */
+  function plain(p) {
+    return Object.assign({}, p.pub, {
+      passLen: String(p.passkey).length,
+      unlock: async pass => {
+        await new Promise(r => setTimeout(r, 400));
+        if (pass !== String(p.passkey)) throw new Error('wrong');
+        return { meta: p.secret, photos: Promise.resolve(p.secret.photos || []) };
+      }
+    });
+  }
+
+  /* ---- builder preview ---- */
+  if (q.has('preview')) {
+    addEventListener('message', e => {
+      if (e.origin !== location.origin || !e.data || e.data.type !== 'preview') return;
+      begin(plain(e.data.payload));
+    });
+    parent.postMessage({ type: 'preview-ready' }, location.origin);
+    return;
+  }
+
+  /* ---- demo ---- */
+  if (q.has('demo')) {
+    const ph = (a, b) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="400" height="500" fill="url(#g)"/><text x="200" y="280" font-size="120" text-anchor="middle" fill="#fff" opacity=".8">♡</text></svg>`);
+    begin(plain({
+      passkey: '1234',
+      pub: { giftCaption: 'For you, my love.', giftHint: '(tap to open)', flowers: ['d:rose:pink', 'd:sakura:pink', 'd:rose:cream'], deco: 'd:roses:red',
+        heroTitle: 'From me to you.', heroSubtitle: 'This is how much I love you.', heroImage: '',
+        moments: [{ type: 'quote', reveal: 'up', text: 'With you, every [day] feels like [spring].\nYou are my [favourite] place to [be].' },
+                  { type: 'quote', reveal: 'right', text: 'Miles apart, but my [heart]\nnever leaves your [side].' }],
+        lockHint: 'tap to open (demo passkey: 1234)', music: '' },
+      secret: { galleryTitle: 'Our little world', gallerySubtitle: 'every picture, a memory',
+        photos: [['#f7b2c4', '#f3d4a8'], ['#c9b6e8', '#f7c6d9'], ['#f3c6a5', '#f7e1b5'], ['#b6dbc4', '#f3e3b8'], ['#f5a9a9', '#fbd3c3'], ['#bcd3f0', '#e8c8ef']]
+          .map((c, i) => ({ src: ph(c[0], c[1]), caption: i % 2 ? '' : 'memory ' + (i + 1) })),
+        letter: 'My dearest,\n\nThis is a demo letter. Your own words will write themselves here, one by one.\n\nAlways yours.',
+        footerTitle: 'I will always love you', footerSignature: 'From, your forever' }
+    }));
+    return;
+  }
+
+  /* ---- real gift link ---- */
+  const id = q.get('id');
+  if (!id) return show('Oops', 'This gift link is incomplete. Please check the link you received.');
+  let rec;
+  try { rec = await API.getGift(id); } catch (e) { return show('Hmm…', 'Could not load the gift. Please check your internet and try again.'); }
+  if (!rec || !rec.public) return show('Gift not found', 'This link may be wrong, or the gift was removed.');
+
+  const pub = rec.public;
+  const res = async s => (s && s.startsWith('file:')) ? API.publicUrl(s.slice(5)) : s;
+  const data = Object.assign({}, pub);
+  data.flowers = await Promise.all((pub.flowers || []).map(res));
+  data.deco = await res(pub.deco);
+  data.heroImage = await res(pub.heroImage);
+  data.music = await res(pub.music);
+  data.moments = await Promise.all((pub.moments || []).map(async m => m.type === 'photo' ? Object.assign({}, m, { src: await res(m.src) }) : m));
+  data.unlock = async pass => {
+    const { obj, key } = await GiftCrypto.openJSON(pass, rec.secret);     // throws if wrong
+    const photos = Promise.all((obj.photos || []).map(async p => {
+      try {
+        const bytes = await GiftCrypto.decryptBytes(key, await API.fetchFile(p.path));
+        return { src: URL.createObjectURL(new Blob([bytes], { type: p.type || 'image/jpeg' })), caption: p.caption };
+      } catch (e) { return { src: '', caption: p.caption }; }
+    }));
+    return { meta: obj, photos };
+  };
+  begin(data);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin · Love Gift</title>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/builder.css">
+<style>
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:500}
+.code{font-family:ui-monospace,monospace;font-weight:600;letter-spacing:1px}
+.tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px}
+.tag.new{background:#e5f4ea;color:#2f7a4a}.tag.used{background:#f6d3df;color:#9b2350}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header class="top"><h1>Admin</h1><p>Make access codes for your clients</p></header>
+<div class="wrap">
+  <div id="demoBanner" class="demo-banner hidden">🧪 Demo mode: connect Supabase in <code>js/config.js</code> first. In demo mode any code works on the builder.</div>
+
+  <div class="card" id="loginCard">
+    <h2>🔐 Sign in</h2>
+    <label class="f">Email</label><input type="email" id="email" autocomplete="username">
+    <label class="f">Password</label><input type="password" id="password" autocomplete="current-password">
+    <p class="err" id="loginErr"></p>
+    <button class="btn main" id="loginBtn" style="width:100%">Sign in</button>
+  </div>
+
+  <div id="panel" class="hidden">
+    <div class="card">
+      <h2>✨ New access codes</h2>
+      <label class="f">Note (client name / order number)</label><input type="text" id="note" placeholder="e.g. Ali — order 12">
+      <div class="row" style="margin-top:10px"><label class="f" style="margin:0">How many</label><input type="text" id="howMany" value="1" style="width:70px">
+        <button class="btn main" id="makeBtn">Create</button></div>
+      <p class="err" id="makeErr"></p>
+      <div id="fresh"></div>
+    </div>
+    <div class="card">
+      <div class="row"><h2 style="flex:1">📋 All codes</h2><button class="btn small" id="reload">↻ Refresh</button><button class="btn small ghost" id="logout">Sign out</button></div>
+      <div style="overflow-x:auto"><table><thead><tr><th>Code</th><th>Note</th><th>Status</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+    </div>
+  </div>
+</div>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script>
+(function () {
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let token = sessionStorage.getItem('lg-admin') || '';
+if (API.DEMO) $('demoBanner').classList.remove('hidden');
+const builderLink = c => new URL('create.html?code=' + encodeURIComponent(c), location.href).href;
+const giftLink = id => new URL('gift.html?id=' + id, location.href).href;
+const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const newCode = () => { const b = crypto.getRandomValues(new Uint8Array(8)); let s = ''; b.forEach((x, i) => { s += ABC[x % ABC.length]; if (i === 3) s += '-'; }); return s; };
+
+function showPanel() { $('loginCard').classList.add('hidden'); $('panel').classList.remove('hidden'); load(); }
+async function login() {
+  $('loginErr').textContent = '';
+  try { token = await API.signIn($('email').value.trim(), $('password').value); sessionStorage.setItem('lg-admin', token); showPanel(); }
+  catch (e) { $('loginErr').textContent = 'Sign in failed: ' + e.message; }
+}
+function expired(e) { if (e.status === 401 || /JWT|expired/i.test(e.message)) { sessionStorage.removeItem('lg-admin'); location.reload(); return true; } return false; }
+
+async function load() {
+  try {
+    const list = await API.listCodes(token);
+    $('rows').innerHTML = list.map(r => `<tr><td class="code">${esc(r.code)}</td><td>${esc(r.note)}<br><span style="color:#aaa">${new Date(r.created_at).toLocaleDateString()}</span></td>
+      <td>${r.used_at ? `<span class="tag used">used</span>` : '<span class="tag new">unused</span>'}</td>
+      <td class="acts">${r.used_at && r.gift_id ? `<a class="btn small" href="${giftLink(r.gift_id)}" target="_blank">Gift</a><button class="btn small ghost" data-delgift="${esc(r.gift_id)}" data-code="${esc(r.code)}">Delete gift</button>`
+        : `<button class="btn small" data-copy="${esc(r.code)}">Copy link</button><button class="btn small ghost" data-del="${esc(r.code)}">Delete</button>`}</td></tr>`).join('')
+      || '<tr><td colspan="4" style="color:#999">No codes yet</td></tr>';
+  } catch (e) { if (!expired(e)) $('rows').innerHTML = `<tr><td colspan="4" class="err">${esc(e.message)}</td></tr>`; }
+}
+async function make() {
+  $('makeErr').textContent = '';
+  const n = Math.max(1, Math.min(50, parseInt($('howMany').value) || 1));
+  const rows = Array.from({ length: n }, () => ({ code: newCode(), note: $('note').value.trim() || null }));
+  try {
+    await API.addCodes(token, rows);
+    $('fresh').innerHTML = rows.map(r => `<div class="item"><div class="code" style="font-size:18px">${r.code}</div>
+      <input type="text" readonly value="${builderLink(r.code)}" style="margin:8px 0;font-size:12px">
+      <div class="row"><button class="btn small" data-copy="${r.code}">Copy builder link</button>
+      <a class="btn small" target="_blank" href="https://wa.me/?text=${encodeURIComponent('Here is your link to create your gift 💌\n' + builderLink(r.code) + '\nAccess code: ' + r.code)}">Send on WhatsApp</a></div></div>`).join('');
+    load();
+  } catch (e) { if (!expired(e)) $('makeErr').textContent = e.message; }
+}
+document.addEventListener('click', async e => {
+  const c = e.target.closest('[data-copy]'), d = e.target.closest('[data-del]'), g = e.target.closest('[data-delgift]');
+  if (c) { const t = builderLink(c.dataset.copy); try { await navigator.clipboard.writeText(t); c.textContent = 'Copied ✓'; } catch (er) { prompt('Copy this link:', t); } }
+  if (d && confirm('Delete unused code ' + d.dataset.del + '?')) { try { await API.deleteCode(token, d.dataset.del); load(); } catch (er) { alert(er.message); } }
+  if (g && confirm('Delete this gift and all its photos forever? The link will stop working.')) {
+    try { await API.deleteGift(token, g.dataset.delgift); load(); } catch (er) { alert(er.message); }
+  }
+});
+$('loginBtn').onclick = login;
+$('password').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+$('makeBtn').onclick = make; $('reload').onclick = load;
+$('logout').onclick = () => { sessionStorage.removeItem('lg-admin'); location.reload(); };
+if (token) showPanel();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Create your gift 💌</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/builder.css">
+</head>
+<body>
+<header class="top"><h1 id="brand">Love Gift</h1><p>Create a gift for the one you love</p></header>
+<div class="wrap"><div id="demoBanner" class="demo-banner hidden">🧪 <b>Demo mode</b>: not connected to Supabase yet. Any code works, and gifts only open in this same browser. Fill in <code>js/config.js</code> to go live.</div></div>
+
+<!-- ============ ACCESS CODE ============ -->
+<div id="gate" class="wrap gate">
+  <div class="card">
+    <h2 style="justify-content:center">🔑 Enter your access code</h2>
+    <p class="help">You received this code when you bought your gift.</p>
+    <input type="text" id="codeInput" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters">
+    <p class="err" id="codeErr"></p>
+    <button class="btn main" id="codeBtn" style="width:100%;margin-top:6px">Start creating</button>
+    <p class="help" id="buyLine" style="margin-top:14px"></p>
+  </div>
+</div>
+
+<!-- ============ BUILDER ============ -->
+<div id="builder" class="wrap hidden">
+
+  <div class="card">
+    <h2><span class="n">1</span>Flowers</h2>
+    <p class="help">These rain down when the gift opens and spin while photos load. Pick 1–4.</p>
+    <div class="chips" id="selFlowers"></div>
+    <p class="sub-h">Drawn flowers</p>
+    <div class="types" id="flowerTypes"></div>
+    <div class="swatches" id="flowerColors"></div>
+    <button class="btn small" id="addDrawn" style="margin-top:10px">+ Add this flower</button>
+    <div id="libBloomsWrap"><p class="sub-h">Flower collection</p><div class="grid" id="libBlooms"></div></div>
+    <p class="sub-h">Your own flower picture</p>
+    <label class="btn ghost small">⬆ Upload PNG<input type="file" accept="image/*" id="upFlower"></label>
+    <p class="help" style="margin-top:6px">Transparent PNGs (no background) look best.</p>
+
+    <p class="sub-h" style="margin-top:20px">Corner decoration</p>
+    <p class="help">Flowers hanging in the top corner of the page.</p>
+    <div class="grid" id="decoGrid"></div>
+    <div class="swatches" id="decoColors"></div>
+    <label class="btn ghost small" style="margin-top:10px">⬆ Upload your own<input type="file" accept="image/*" id="upDeco"></label>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">2</span>Gift box screen</h2>
+    <label class="f">Text under the gift box</label><input type="text" data-k="giftCaption" maxlength="60">
+    <label class="f">Small hint</label><input type="text" data-k="giftHint" maxlength="40">
+  </div>
+
+  <div class="card">
+    <h2><span class="n">3</span>First page</h2>
+    <label class="f">Title</label><input type="text" data-k="heroTitle" maxlength="50">
+    <label class="f">Subtitle</label><input type="text" data-k="heroSubtitle" maxlength="80">
+    <label class="f">Main picture (optional)</label>
+    <div class="upl"><div class="thumb" id="heroThumb">♡</div>
+      <div><label class="btn small">⬆ Choose picture<input type="file" accept="image/*" id="upHero"></label>
+      <button class="btn small ghost" id="rmHero">Remove</button>
+      <p class="help" style="margin:6px 0 0">A couple illustration or photo. Shown before the lock.</p></div></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">4</span>Scroll moments</h2>
+    <p class="help">These appear one by one as your partner scrolls down. Put <b>[square brackets]</b> around words to highlight them. These show <b>before</b> the lock, so don't put private photos here.</p>
+    <div id="momentList"></div>
+    <div class="row"><button class="btn small" id="addQuote">+ Add message</button><button class="btn small" id="addMomentPhoto">+ Add photo</button></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">5</span>The lock &amp; passkey</h2>
+    <label class="f">Text under the lock</label><input type="text" data-k="lockHint" maxlength="60">
+    <label class="f">Passkey (<span id="pkRange"></span> digits)</label>
+    <div class="pass-row">
+      <input type="tel" inputmode="numeric" id="pass1" placeholder="••••" maxlength="8" autocomplete="off">
+      <input type="tel" inputmode="numeric" id="pass2" placeholder="repeat" maxlength="8" autocomplete="off">
+    </div>
+    <p class="err" id="passErr"></p>
+    <div class="warn">🔐 Your secret photos and letter are <b>locked with this passkey</b>. Nobody can open them without it, not even us. <b>Write it down</b>, because it can't be recovered. Tip: a special date like 1402 (14 Feb).</div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">6</span>Secret photo gallery 🔒</h2>
+    <p class="help">Only visible after the correct passkey.</p>
+    <label class="f">Gallery title</label><input type="text" data-k="galleryTitle" maxlength="50">
+    <label class="f">Gallery subtitle</label><input type="text" data-k="gallerySubtitle" maxlength="70">
+    <label class="f">Photos (<span id="photoCount">0</span>/<span id="photoMax"></span>)</label>
+    <div class="photos" id="photoList"></div>
+    <label class="btn" style="margin-top:12px;width:100%">⬆ Add photos<input type="file" accept="image/*" multiple id="upPhotos"></label>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">7</span>Secret letter 🔒</h2>
+    <p class="help">It writes itself word by word. Leave an empty line to start a new paragraph.</p>
+    <textarea data-k="letter" rows="9"></textarea>
+    <label class="f">Ending title</label><input type="text" data-k="footerTitle" maxlength="50">
+    <label class="f">Signature</label><input type="text" data-k="footerSignature" maxlength="50">
+  </div>
+
+  <div class="card">
+    <h2><span class="n">8</span>Music</h2>
+    <div id="musicList"></div>
+    <label class="btn ghost small" style="margin-top:8px">⬆ Upload a song (mp3, max 8 MB)<input type="file" accept="audio/*" id="upMusic"></label>
+    <p class="help" id="musicName" style="margin-top:6px"></p>
+  </div>
+</div>
+
+<div class="actions hidden" id="actions"><div class="wrap">
+  <button class="btn" id="previewBtn">👀 Preview</button>
+  <button class="btn main" id="publishBtn">💌 Create link</button>
+</div></div>
+
+<!-- preview -->
+<div class="ov" id="previewOv"><button class="close" id="closePreview">✕ Close preview</button><iframe id="previewFrame" title="Preview"></iframe></div>
+
+<!-- publish -->
+<div class="ov" id="pubOv"><div class="box">
+  <div id="pubWorking"><h3>Wrapping your gift…</h3><div class="progress"><div id="pubBar"></div></div><p class="help" id="pubText">Starting…</p>
+    <p class="help">Please keep this page open.</p></div>
+  <div id="pubError" class="hidden"><h3>Oops</h3><p id="pubErrText" class="help"></p><button class="btn main" id="pubRetry">Try again</button> <button class="btn" id="pubClose">Close</button></div>
+  <div id="pubDone" class="hidden"><h3>Your gift is ready! 💝</h3>
+    <p class="help">Send this link to your partner, and tell them the passkey yourself.</p>
+    <div class="link-box"><input type="text" id="giftLink" readonly><button class="btn main" id="copyLink">Copy</button></div>
+    <div class="row" style="justify-content:center"><a class="btn" id="waShare" target="_blank" rel="noopener">Send on WhatsApp</a><a class="btn" id="openGift" target="_blank" rel="noopener">Open gift</a></div>
+    <div class="warn" style="text-align:left">Save this link and your passkey somewhere safe. Your access code is now used and can't make another gift.</div>
+  </div>
+</div></div>
+
+<script src="js/config.js"></script>
+<script src="js/library.js"></script>
+<script src="js/api.js"></script>
+<script src="js/crypto.js"></script>
+<script src="js/flowers.js"></script>
+<script src="js/builder.js"></script>
+</body>
+</html>

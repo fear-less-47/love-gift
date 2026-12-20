@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Love Gift 💌 Create a surprise for your love</title>
+<meta name="description" content="Make a romantic digital gift with your photos, flowers, a secret letter and a passkey.">
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/builder.css">
+<style>
+.hero{text-align:center;padding:40px 10px 10px}
+.hero h1{font-family:'Dancing Script',cursive;font-size:clamp(42px,12vw,64px);color:#8a1c2c;line-height:1.1}
+.hero p{color:var(--muted);margin:12px auto 0;max-width:420px}
+.hero img{width:130px;margin-top:20px}
+.steps{display:grid;gap:12px;margin:22px 0}
+.step{display:flex;gap:12px;align-items:flex-start}
+.step b{flex:none;width:32px;height:32px;border-radius:50%;background:var(--rose2);color:var(--rose);display:flex;align-items:center;justify-content:center}
+</style>
+</head>
+<body style="padding-bottom:30px">
+<div class="wrap">
+  <div class="hero"><h1 id="brand">Love Gift</h1>
+    <p>A digital surprise with falling flowers, your photos, a secret letter, and a passkey only your partner knows.</p>
+    <img id="heroFlower" alt=""></div>
+  <div class="card">
+    <h2>🔑 I have an access code</h2>
+    <input type="text" id="code" placeholder="XXXX-XXXX" style="text-align:center;font-size:20px;letter-spacing:3px;text-transform:uppercase;margin-top:10px">
+    <button class="btn main" id="go" style="width:100%;margin-top:10px">Create my gift</button>
+  </div>
+  <div class="card">
+    <h2>How it works</h2>
+    <div class="steps">
+      <div class="step"><b>1</b><div>Get your access code from us.</div></div>
+      <div class="step"><b>2</b><div>Choose flowers, upload your photos, write your messages and letter, and set a passkey.</div></div>
+      <div class="step"><b>3</b><div>Get a link and send it to your love. Your photos only open with the passkey.</div></div>
+    </div>
+    <div class="row"><a class="btn" href="gift.html?demo=1" target="_blank">👀 See a demo</a><a class="btn hidden" id="wa" target="_blank" rel="noopener">💬 Get a code</a></div>
+  </div>
+</div>
+<script src="js/config.js"></script>
+<script src="js/flowers.js"></script>
+<script>
+document.getElementById('brand').textContent = SITE.BRAND;
+document.getElementById('heroFlower').src = Flowers.bloom('d:rose:pink');
+if (SITE.WHATSAPP) { const w = document.getElementById('wa'); w.href = 'https://wa.me/' + SITE.WHATSAPP; w.classList.remove('hidden'); }
+const go = () => { const c = document.getElementById('code').value.trim(); if (c) location.href = 'create.html?code=' + encodeURIComponent(c); };
+document.getElementById('go').onclick = go;
+document.getElementById('code').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+</script>
+</body>
+</html>
