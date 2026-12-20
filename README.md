@@ -63,6 +63,16 @@ A public repo is fine: the code contains no secrets. Only people with a valid ac
 3. The client creates their gift and gets the partner link. Each code makes **one** gift.
 4. In the admin list you can open any gift or **delete** it (removes all its photos).
 
+## Trial codes (let a client test first)
+
+- On the admin page, tick **Trial code** before pressing Create.
+- With a trial code the client can use everything and press **Preview**, but **Create link** is locked (your database blocks it too).
+- Every preview shows a big **FEARLESS** watermark (change the word in `js/config.js` → `WATERMARK`). Real gift links never show it.
+- When they pay, press **Make full** next to their code. Same code, link-making unlocked.
+
+## Music
+Clients pick a song (from your list or their own mp3), then choose the part to repeat on a waveform. That part loops forever with a smooth crossfade, so there's no gap or click.
+
 ## Adding your own flower images and songs
 
 1. Put transparent PNGs in `assets/flowers/` and mp3 files in `assets/music/`.

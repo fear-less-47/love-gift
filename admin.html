@@ -6,14 +6,14 @@
 <meta name="robots" content="noindex">
 <title>Admin · Love Gift</title>
 <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/builder.css?v=3">
+<link rel="stylesheet" href="css/builder.css?v=4">
 <style>
 table{width:100%;border-collapse:collapse;font-size:13px}
 td,th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{color:var(--muted);font-weight:500}
 .code{font-family:ui-monospace,monospace;font-weight:600;letter-spacing:1px}
 .tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px}
-.tag.new{background:#e5f4ea;color:#2f7a4a}.tag.used{background:#f6d3df;color:#9b2350}
+.tag.new{background:#e5f4ea;color:#2f7a4a}.tag.trial{background:#fff3cd;color:#7a5b00}.tag.used{background:#f6d3df;color:#9b2350}
 .acts{display:flex;gap:6px;flex-wrap:wrap}
 </style>
 </head>
@@ -34,6 +34,7 @@ th{color:var(--muted);font-weight:500}
     <div class="card">
       <h2>✨ New access codes</h2>
       <label class="f">Note (client name / order number)</label><input type="text" id="note" placeholder="e.g. Ali — order 12">
+      <label style="display:flex;gap:8px;align-items:center;margin-top:12px;cursor:pointer"><input type="checkbox" id="trialChk"> <span><b>Trial code</b>: preview only, can't create a link (watermarked)</span></label>
       <div class="row" style="margin-top:10px"><label class="f" style="margin:0">How many</label><input type="text" id="howMany" value="1" style="width:70px">
         <button class="btn main" id="makeBtn">Create</button></div>
       <p class="err" id="makeErr"></p>
@@ -45,8 +46,8 @@ th{color:var(--muted);font-weight:500}
     </div>
   </div>
 </div>
-<script src="js/config.js?v=3"></script>
-<script src="js/api.js?v=3"></script>
+<script src="js/config.js?v=4"></script>
+<script src="js/api.js?v=4"></script>
 <script>
 (function () {
 const $ = id => document.getElementById(id);
@@ -70,19 +71,20 @@ async function load() {
   try {
     const list = await API.listCodes(token);
     $('rows').innerHTML = list.map(r => `<tr><td class="code">${esc(r.code)}</td><td>${esc(r.note)}<br><span style="color:#aaa">${new Date(r.created_at).toLocaleDateString()}</span></td>
-      <td>${r.used_at ? `<span class="tag used">used</span>` : '<span class="tag new">unused</span>'}</td>
+      <td>${r.used_at ? `<span class="tag used">used</span>` : r.trial ? '<span class="tag trial">trial</span>' : '<span class="tag new">unused</span>'}</td>
       <td class="acts">${r.used_at && r.gift_id ? `<a class="btn small" href="${giftLink(r.gift_id)}" target="_blank">Gift</a><button class="btn small ghost" data-delgift="${esc(r.gift_id)}" data-code="${esc(r.code)}">Delete gift</button>`
-        : `<button class="btn small" data-copy="${esc(r.code)}">Copy link</button><button class="btn small ghost" data-del="${esc(r.code)}">Delete</button>`}</td></tr>`).join('')
+        : `<button class="btn small" data-copy="${esc(r.code)}">Copy link</button>${r.trial ? `<button class="btn small main" data-full="${esc(r.code)}">Make full</button>` : ''}<button class="btn small ghost" data-del="${esc(r.code)}">Delete</button>`}</td></tr>`).join('')
       || '<tr><td colspan="4" style="color:#999">No codes yet</td></tr>';
   } catch (e) { if (!expired(e)) $('rows').innerHTML = `<tr><td colspan="4" class="err">${esc(e.message)}</td></tr>`; }
 }
 async function make() {
   $('makeErr').textContent = '';
   const n = Math.max(1, Math.min(50, parseInt($('howMany').value) || 1));
-  const rows = Array.from({ length: n }, () => ({ code: newCode(), note: $('note').value.trim() || null }));
+  const trial = $('trialChk').checked;
+  const rows = Array.from({ length: n }, () => ({ code: newCode(), note: $('note').value.trim() || null, trial }));
   try {
     await API.addCodes(token, rows);
-    $('fresh').innerHTML = rows.map(r => `<div class="item"><div class="code" style="font-size:18px">${r.code}</div>
+    $('fresh').innerHTML = rows.map(r => `<div class="item"><div class="code" style="font-size:18px">${r.code} ${r.trial ? '<span class="tag trial">trial</span>' : ''}</div>
       <input type="text" readonly value="${builderLink(r.code)}" style="margin:8px 0;font-size:12px">
       <div class="row"><button class="btn small" data-copy="${r.code}">Copy builder link</button>
       <a class="btn small" target="_blank" href="https://wa.me/?text=${encodeURIComponent('Here is your link to create your gift 💌\n' + builderLink(r.code) + '\nAccess code: ' + r.code)}">Send on WhatsApp</a></div></div>`).join('');
@@ -90,7 +92,8 @@ async function make() {
   } catch (e) { if (!expired(e)) $('makeErr').textContent = e.message; }
 }
 document.addEventListener('click', async e => {
-  const c = e.target.closest('[data-copy]'), d = e.target.closest('[data-del]'), g = e.target.closest('[data-delgift]');
+  const c = e.target.closest('[data-copy]'), d = e.target.closest('[data-del]'), g = e.target.closest('[data-delgift]'), fu = e.target.closest('[data-full]');
+  if (fu) { try { await API.updateCode(token, fu.dataset.full, { trial: false }); load(); } catch (er) { alert(er.message); } }
   if (c) { const t = builderLink(c.dataset.copy); try { await navigator.clipboard.writeText(t); c.textContent = 'Copied ✓'; } catch (er) { prompt('Copy this link:', t); } }
   if (d && confirm('Delete unused code ' + d.dataset.del + '?')) { try { await API.deleteCode(token, d.dataset.del); load(); } catch (er) { alert(er.message); } }
   if (g && confirm('Delete this gift and all its photos forever? The link will stop working.')) {

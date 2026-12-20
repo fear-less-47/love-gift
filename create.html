@@ -7,11 +7,11 @@
 <title>Create your gift 💌</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/builder.css?v=3">
+<link rel="stylesheet" href="css/builder.css?v=4">
 </head>
 <body>
 <header class="top"><h1 id="brand">Love Gift</h1><p>Create a gift for the one you love</p></header>
-<div class="wrap"><div id="demoBanner" class="demo-banner hidden">🧪 <b>Demo mode</b>: not connected to Supabase yet. Any code works, and gifts only open in this same browser. Fill in <code>js/config.js</code> to go live.</div></div>
+<div class="wrap"><div id="trialBanner" class="demo-banner hidden" style="background:#fde8ef;border-color:#f3b9cc;color:#8a1c3c">🔒 <b>Trial mode:</b> try everything and use <b>Preview</b> to see your gift. Creating the link unlocks after purchase, and you keep everything you made.</div><div id="demoBanner" class="demo-banner hidden">🧪 <b>Demo mode</b>: not connected to Supabase yet. Any code works, and gifts only open in this same browser. Fill in <code>js/config.js</code> to go live.</div></div>
 
 <!-- ============ ACCESS CODE ============ -->
 <div id="gate" class="wrap gate">
@@ -107,6 +107,15 @@
     <div id="musicList"></div>
     <label class="btn ghost small" style="margin-top:8px">⬆ Upload a song (mp3, max 8 MB)<input type="file" accept="audio/*" id="upMusic"></label>
     <p class="help" id="musicName" style="margin-top:6px"></p>
+    <div id="musicTrim" class="hidden">
+      <p class="sub-h">Choose the part to repeat</p>
+      <p class="help">Drag the handles, or tap the waveform, to pick your favourite part (like the chorus). It repeats smoothly with no gap.</p>
+      <canvas id="wave" height="80"></canvas>
+      <div class="trim-row"><span>Start</span><input type="range" id="tStart" step="0.1" min="0" value="0"><b id="tStartL">0:00</b></div>
+      <div class="trim-row"><span>End</span><input type="range" id="tEnd" step="0.1" min="0" value="0"><b id="tEndL">0:00</b></div>
+      <div class="row" style="margin-top:8px"><button class="btn small" id="tPlay">▶ Play selection</button><span class="help" style="margin:0">Length: <b id="tLen">0:00</b></span></div>
+    </div>
+    <p class="help hidden" id="musicLoading">Loading song…</p>
   </div>
 </div>
 
@@ -131,11 +140,12 @@
   </div>
 </div></div>
 
-<script src="js/config.js?v=3"></script>
-<script src="js/library.js?v=3"></script>
-<script src="js/api.js?v=3"></script>
-<script src="js/crypto.js?v=3"></script>
-<script src="js/flowers.js?v=3"></script>
-<script src="js/builder.js?v=3"></script>
+<script src="js/config.js?v=4"></script>
+<script src="js/library.js?v=4"></script>
+<script src="js/api.js?v=4"></script>
+<script src="js/crypto.js?v=4"></script>
+<script src="js/flowers.js?v=4"></script>
+<script src="js/audioloop.js?v=4"></script>
+<script src="js/builder.js?v=4"></script>
 </body>
 </html>

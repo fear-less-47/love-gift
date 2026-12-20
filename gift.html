@@ -9,16 +9,17 @@
 <meta property="og:description" content="Someone made something special for you. Tap to open.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/player.css?v=3">
+<link rel="stylesheet" href="css/player.css?v=4">
 </head>
 <body>
 <div id="status"><div class="spin">💗</div><p class="small">opening your gift…</p></div>
 
-<script src="js/config.js?v=3"></script>
-<script src="js/api.js?v=3"></script>
-<script src="js/crypto.js?v=3"></script>
-<script src="js/flowers.js?v=3"></script>
-<script src="js/player.js?v=3"></script>
+<script src="js/config.js?v=4"></script>
+<script src="js/api.js?v=4"></script>
+<script src="js/crypto.js?v=4"></script>
+<script src="js/flowers.js?v=4"></script>
+<script src="js/audioloop.js?v=4"></script>
+<script src="js/player.js?v=4"></script>
 <script>
 (async function () {
   const q = new URLSearchParams(location.search);
@@ -38,11 +39,32 @@
     });
   }
 
+  /* big watermark over every preview so screen recordings are useless */
+  function addWatermark() {
+    const text = (SITE.WATERMARK || 'preview').toUpperCase();
+    const css = document.createElement('style');
+    css.textContent = `#wm{position:fixed;inset:0;z-index:2147483647;pointer-events:none;overflow:hidden;user-select:none}
+      #wm .big{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-28deg);font:900 clamp(64px,20vw,220px)/1 Arial Black,Impact,sans-serif;letter-spacing:.06em;color:rgba(120,20,40,.28);-webkit-text-stroke:2px rgba(255,255,255,.55);white-space:nowrap;text-shadow:0 2px 12px rgba(0,0,0,.15)}
+      #wm .tiles{position:absolute;inset:-50%;transform:rotate(-28deg);display:flex;flex-wrap:wrap;align-content:space-around;justify-content:space-around;gap:60px 80px}
+      #wm .tiles span{font:900 34px Arial Black,Impact,sans-serif;color:rgba(120,20,40,.13);letter-spacing:.1em}`;
+    document.head.appendChild(css);
+    const make = () => { const d = document.createElement('div'); d.id = 'wm';
+      d.innerHTML = `<div class="tiles">${Array(120).fill(`<span>${text}</span>`).join('')}</div><div class="big">${text}</div>`; return d; };
+    let wmEl = make(); document.body.appendChild(wmEl);
+    // put it back if someone removes or hides it
+    setInterval(() => {
+      if (!document.body.contains(wmEl) || getComputedStyle(wmEl).display === 'none' || getComputedStyle(wmEl).opacity === '0' || getComputedStyle(wmEl).visibility === 'hidden') {
+        wmEl.remove(); wmEl = make(); document.body.appendChild(wmEl);
+      } else if (wmEl !== document.body.lastElementChild) document.body.appendChild(wmEl);
+    }, 700);
+  }
+
   /* ---- builder preview ---- */
   if (q.has('preview')) {
     addEventListener('message', e => {
       if (e.origin !== location.origin || !e.data || e.data.type !== 'preview') return;
       begin(plain(e.data.payload));
+      addWatermark();
     });
     parent.postMessage({ type: 'preview-ready' }, location.origin);
     return;
