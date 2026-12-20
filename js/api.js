@@ -52,6 +52,9 @@ const SB = {
   addCodes: (token, rows) => fetch(`${URL0}/rest/v1/access_codes`, {
     method: 'POST', headers: headers(token, { 'Content-Type': 'application/json', Prefer: 'return=representation' }), body: JSON.stringify(rows)
   }).then(check),
+  updateCode: (token, code, patch) => fetch(`${URL0}/rest/v1/access_codes?code=eq.${encodeURIComponent(code)}`, {
+    method: 'PATCH', headers: headers(token, { 'Content-Type': 'application/json' }), body: JSON.stringify(patch)
+  }).then(check),
   deleteCode: (token, code) => fetch(`${URL0}/rest/v1/access_codes?code=eq.${encodeURIComponent(code)}`, { method: 'DELETE', headers: headers(token) }).then(check),
   async deleteGift(token, id) {
     const names = [];
@@ -95,7 +98,7 @@ const DEMO_API = {
   getGift: id => idb('gifts', 'readonly', s => s.get(id)),
   publicUrl: async path => { const b = await idb('files', 'readonly', s => s.get(path)); return b ? URL.createObjectURL(b) : ''; },
   fetchFile: async path => { const b = await idb('files', 'readonly', s => s.get(path)); if (!b) throw new Error('missing'); return b.arrayBuffer(); },
-  signIn: async () => 'demo', listCodes: async () => [], addCodes: async (t, rows) => rows, deleteCode: async () => {}, deleteGift: async () => {}
+  signIn: async () => 'demo', listCodes: async () => [], updateCode: async () => {}, addCodes: async (t, rows) => rows, deleteCode: async () => {}, deleteGift: async () => {}
 };
 
 window.API = Object.assign({ DEMO }, DEMO ? DEMO_API : SB);

@@ -16,11 +16,11 @@ const DEFAULTS = {
   lockHint: 'tap to open',
   galleryTitle: 'Our little world', gallerySubtitle: 'every picture, a memory', photos: [],
   letter: 'My dearest,\n\nWrite your letter here…\n\nAlways yours.',
-  footerTitle: 'I will always love you', footerSignature: 'From, your forever', music: ''
+  footerTitle: 'I will always love you', footerSignature: 'From, your forever', music: '', musicStart: 0, musicEnd: 0
 };
 const st = JSON.parse(JSON.stringify(DEFAULTS));
 const files = {};   // key -> { blob, url, type }
-let fileSeq = 0, code = '';
+let fileSeq = 0, code = '', trial = false;
 const TEXT_KEYS = ['giftCaption', 'giftHint', 'heroTitle', 'heroSubtitle', 'lockHint', 'galleryTitle', 'gallerySubtitle', 'letter', 'footerTitle', 'footerSignature'];
 
 /* ---------------- image helpers ---------------- */
@@ -189,13 +189,71 @@ function renderMusic() {
   if (st.music.startsWith('up:')) opts.push({ v: st.music, name: '🎵 Your uploaded song' });
   $('musicList').innerHTML = opts.map(o => `<label style="display:flex;gap:10px;align-items:center;padding:6px 0;cursor:pointer"><input type="radio" name="music" value="${esc(o.v)}"${st.music === o.v ? ' checked' : ''}> ${esc(o.name)}</label>`).join('');
 }
-$('musicList').onchange = e => { st.music = e.target.value; };
+$('musicList').onchange = e => { st.music = e.target.value; loadTrim(); };
 $('upMusic').onchange = e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   if (f.size > 8 * 1024 * 1024) return alert('This song is bigger than 8 MB. Please choose a smaller file.');
-  st.music = 'up:' + addFile(f, f.type || 'audio/mpeg'); $('musicName').textContent = 'Uploaded: ' + f.name; renderMusic();
+  st.music = 'up:' + addFile(f, f.type || 'audio/mpeg'); $('musicName').textContent = 'Uploaded: ' + f.name; renderMusic(); loadTrim();
 };
 const musicSrc = () => st.music.startsWith('up:') ? fileUrl(st.music.slice(3)) : st.music.startsWith('lib:') ? ((L.music.find(m => m.id === st.music.slice(4)) || {}).src || '') : '';
+
+/* ---- music trimmer ---- */
+let trimBuf = null, trimPeaks = [], trimPlayer = null, trimToken = 0;
+const MIN_LOOP = 3;
+const mmss = t => { t = Math.max(0, t || 0); return Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'); };
+function stopTrim() { if (trimPlayer) { trimPlayer.stop(); trimPlayer = null; } $('tPlay').textContent = '▶ Play selection'; }
+async function loadTrim() {
+  stopTrim(); trimBuf = null; const my = ++trimToken;
+  const src = musicSrc();
+  $('musicTrim').classList.add('hidden');
+  if (!src) return;
+  $('musicLoading').classList.remove('hidden');
+  try {
+    const buf = await AudioLoop.load(src);
+    if (my !== trimToken) return;
+    trimBuf = buf; trimPeaks = AudioLoop.peaks(buf, 300);
+    const d = buf.duration;
+    $('tStart').max = $('tEnd').max = d.toFixed(1);
+    st.musicStart = 0; st.musicEnd = +d.toFixed(1);
+    $('tStart').value = 0; $('tEnd').value = st.musicEnd;
+    $('musicTrim').classList.remove('hidden'); drawWave();
+  } catch (e) { if (my === trimToken) alert('Sorry, this song could not be read. Try an mp3 file.'); }
+  $('musicLoading').classList.add('hidden');
+}
+function drawWave() {
+  if (!trimBuf) return;
+  const cv = $('wave'), dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = 80;
+  cv.width = w * dpr; cv.height = h * dpr; const x = cv.getContext('2d'); x.scale(dpr, dpr); x.clearRect(0, 0, w, h);
+  const d = trimBuf.duration, a = st.musicStart / d * w, b = st.musicEnd / d * w, n = trimPeaks.length, bw = w / n;
+  x.fillStyle = 'rgba(214,69,122,.12)'; x.fillRect(a, 0, b - a, h);
+  trimPeaks.forEach((p, i) => { const px = i * bw, ph = Math.max(2, p * (h - 16));
+    x.fillStyle = (px >= a && px <= b) ? '#d6457a' : '#e6cfc4'; x.fillRect(px, (h - ph) / 2, Math.max(1, bw - 1), ph); });
+  x.fillStyle = '#9b2350'; [a, b].forEach(px => { x.fillRect(px - 1.5, 0, 3, h); x.beginPath(); x.arc(px, h / 2, 7, 0, 7); x.fill(); });
+  $('tStartL').textContent = mmss(st.musicStart); $('tEndL').textContent = mmss(st.musicEnd); $('tLen').textContent = mmss(st.musicEnd - st.musicStart);
+}
+function setTrim(which, v) {
+  const d = trimBuf ? trimBuf.duration : 0; v = Math.max(0, Math.min(d, +v));
+  if (which === 'start') st.musicStart = Math.min(v, st.musicEnd - MIN_LOOP); else st.musicEnd = Math.max(v, st.musicStart + MIN_LOOP);
+  st.musicStart = Math.max(0, +st.musicStart.toFixed(1)); st.musicEnd = Math.min(d, +st.musicEnd.toFixed(1));
+  $('tStart').value = st.musicStart; $('tEnd').value = st.musicEnd; drawWave();
+}
+let restartT = null;
+const restartIfPlaying = () => { if (!trimPlayer) return; clearTimeout(restartT); restartT = setTimeout(() => { stopTrim(); playTrim(); }, 350); };
+function playTrim() {
+  if (!trimBuf) return;
+  try { AudioLoop.ctx().resume(); } catch (e) {}
+  trimPlayer = AudioLoop.play(AudioLoop.makeLoop(trimBuf, st.musicStart, st.musicEnd), 0.3);
+  $('tPlay').textContent = '■ Stop';
+}
+$('tStart').addEventListener('input', e => { setTrim('start', e.target.value); restartIfPlaying(); });
+$('tEnd').addEventListener('input', e => { setTrim('end', e.target.value); restartIfPlaying(); });
+$('tPlay').onclick = () => trimPlayer ? stopTrim() : playTrim();
+$('wave').addEventListener('pointerdown', e => {
+  if (!trimBuf) return;
+  const r = e.target.getBoundingClientRect(), t = (e.clientX - r.left) / r.width * trimBuf.duration;
+  setTrim(Math.abs(t - st.musicStart) < Math.abs(t - st.musicEnd) ? 'start' : 'end', t); restartIfPlaying();
+});
+addEventListener('resize', drawWave);
 
 /* ---------------- passkey ---------------- */
 $('pkRange').textContent = S.PASSKEY_MIN === S.PASSKEY_MAX ? S.PASSKEY_MIN : `${S.PASSKEY_MIN}–${S.PASSKEY_MAX}`;
@@ -215,7 +273,7 @@ function buildPlain() {
     heroTitle: st.heroTitle, heroSubtitle: st.heroSubtitle, heroImage: fileUrl(st.hero),
     moments: st.moments.filter(m => m.type === 'quote' ? m.text.trim() : m.file).map(m => m.type === 'quote'
       ? { type: 'quote', text: m.text, reveal: m.reveal } : { type: 'photo', src: fileUrl(m.file), caption: m.caption, reveal: m.reveal }),
-    lockHint: st.lockHint, music: musicSrc()
+    lockHint: st.lockHint, music: musicSrc(), musicStart: st.musicStart, musicEnd: st.musicEnd
   };
   const secret = { galleryTitle: st.galleryTitle, gallerySubtitle: st.gallerySubtitle, letter: st.letter,
     footerTitle: st.footerTitle, footerSignature: st.footerSignature, photos: st.photos.map(p => ({ src: fileUrl(p.file), caption: p.caption })) };
@@ -223,6 +281,7 @@ function buildPlain() {
 }
 let previewPayload = null;
 $('previewBtn').onclick = () => {
+  stopTrim();
   const { pub, secret } = buildPlain();
   const pass = $('pass1').value.length >= S.PASSKEY_MIN ? $('pass1').value : '1234';
   if (pass === '1234' && $('pass1').value !== '1234') pub.lockHint = (pub.lockHint || '') + ' (preview passkey: 1234)';
@@ -239,7 +298,7 @@ $('closePreview').onclick = () => { $('previewOv').classList.remove('show'); $('
 /* ---------------- publish ---------------- */
 const FRIENDLY = {
   invalid_code: 'This access code is not valid.', code_used: 'This access code was already used to create a gift.',
-  gift_not_draft: 'This gift was already created.', too_large: 'The gift is too large. Try shorter texts.'
+  gift_not_draft: 'This gift was already created.', trial_code: 'This is a trial code, so you can preview but not create a link yet.', too_large: 'The gift is too large. Try shorter texts.'
 };
 function friendly(e) {
   const m = (e && e.message) || ''; for (const k in FRIENDLY) if (m.includes(k)) return FRIENDLY[k];
@@ -253,7 +312,14 @@ const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.t
 function showPub(which) { ['pubWorking', 'pubError', 'pubDone'].forEach(id => $(id).classList.toggle('hidden', id !== which)); $('pubOv').classList.add('show'); }
 function progress(done, total, text) { $('pubBar').style.width = Math.round(done / total * 100) + '%'; $('pubText').textContent = text; }
 
+function showTrialLock() {
+  $('pubErrText').innerHTML = '🔒 <b>Preview only.</b> This is a trial code: you can try everything and press <b>Preview</b>, but creating the link is locked.<br><br>Ready to send it to your love? Contact us to unlock this same code, and you keep everything you wrote.'
+    + (S.WHATSAPP ? `<br><br><a class="btn main" href="https://wa.me/${esc(S.WHATSAPP)}?text=${encodeURIComponent('Hi! I want to unlock my gift code ' + code)}" target="_blank" rel="noopener">Unlock on WhatsApp</a>` : '');
+  $('pubRetry').classList.add('hidden'); showPub('pubError');
+}
 async function publish() {
+  if (trial) return showTrialLock();
+  $('pubRetry').classList.remove('hidden');
   const pe = passError(); if (pe) { $('passErr').textContent = pe; $('pass1').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   if (!st.photos.length) { alert('Please add at least one photo to the secret gallery.'); $('upPhotos').parentNode.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   const bad = st.moments.find(m => m.type === 'photo' && !m.file);
@@ -279,7 +345,8 @@ async function publish() {
       flowers: [], deco: st.deco === 'none' ? 'none' : await mapSpec(st.deco, 'branches'),
       heroTitle: st.heroTitle, heroSubtitle: st.heroSubtitle, heroImage: st.hero ? await up('up:' + st.hero) : '',
       moments: [], lockHint: st.lockHint, passLen: pass.length,
-      music: st.music.startsWith('up:') ? await up(st.music) : musicSrc()
+      music: st.music.startsWith('up:') ? await up(st.music) : musicSrc(),
+      musicStart: st.music ? st.musicStart : 0, musicEnd: st.music ? st.musicEnd : 0
     };
     for (const s of st.flowers) pub.flowers.push(await mapSpec(s, 'blooms'));
     for (const m of st.moments) {
@@ -331,8 +398,13 @@ async function enter() {
   $('codeBtn').disabled = true; $('codeErr').textContent = '';
   try {
     const r = await API.checkCode(c);
-    if (r === 'ok') {
-      code = c; loadTexts();
+    if (r === 'ok' || r === 'trial') {
+      code = c; trial = r === 'trial'; loadTexts();
+      if (trial) {
+        $('trialBanner').classList.remove('hidden');
+        $('publishBtn').innerHTML = '🔒 Create link';
+        $('publishBtn').classList.remove('main');
+      }
       $('gate').classList.add('hidden'); $('builder').classList.remove('hidden'); $('actions').classList.remove('hidden');
       renderAll(); history.replaceState(null, '', '?code=' + encodeURIComponent(c));
     } else if (r === 'used') {

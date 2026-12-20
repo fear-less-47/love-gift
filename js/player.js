@@ -99,11 +99,26 @@ function start(D) {
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .25 });
   const watch = root => root.querySelectorAll('[data-reveal]:not(.in)').forEach(el => io.observe(el));
 
-  /* music */
-  let audio = null; const mBtn = $('musicBtn');
-  if (D.music) { audio = new Audio(D.music); audio.loop = true; audio.addEventListener('error', () => { audio = null; mBtn.style.display = 'none'; }); }
-  const playMusic = () => { if (audio) audio.play().then(() => { mBtn.style.display = 'block'; mBtn.classList.add('on'); }).catch(() => {}); };
-  mBtn.onclick = () => { if (!audio) return; if (audio.paused) playMusic(); else { audio.pause(); mBtn.classList.remove('on'); } };
+  /* music: the chosen part loops seamlessly (Web Audio), plain <audio> as fallback */
+  const mBtn = $('musicBtn');
+  let music = null, loopBuf = null, loadP = null, fallback = null;
+  if (D.music) {
+    if (window.AudioLoop) loadP = AudioLoop.load(D.music).then(b => { loopBuf = AudioLoop.makeLoop(b, D.musicStart, D.musicEnd); }).catch(() => null);
+    else { fallback = new Audio(D.music); fallback.loop = true; }
+  }
+  const playMusic = async () => {
+    if (fallback) { fallback.play().then(() => { mBtn.style.display = 'block'; mBtn.classList.add('on'); }).catch(() => {}); return; }
+    if (!loadP) return;
+    try { AudioLoop.ctx().resume(); } catch (e) {}           // unlock audio inside the tap
+    await loadP; if (!loopBuf) return;
+    if (!music) music = AudioLoop.play(loopBuf, 1.5); else music.resume();
+    mBtn.style.display = 'block'; mBtn.classList.add('on');
+  };
+  mBtn.onclick = () => {
+    if (fallback) { if (fallback.paused) playMusic(); else { fallback.pause(); mBtn.classList.remove('on'); } return; }
+    if (!music) return;
+    if (music.paused) { music.resume(); mBtn.classList.add('on'); } else { music.pause(); mBtn.classList.remove('on'); }
+  };
 
   /* flower rain + curtain */
   const landing = $('landing'), field = $('bloomField'), page2 = $('page2'), page3 = $('page3');

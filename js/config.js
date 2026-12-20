@@ -12,6 +12,8 @@ window.SITE = {
   BRAND: "Love Gift",      // your brand name shown on the builder
   WHATSAPP: "",            // your WhatsApp number for "buy a code", e.g. "923001234567"
 
+  WATERMARK: "fearless",   // big text shown across every PREVIEW (never on real gift links)
+
   PASSKEY_MIN: 4,
   PASSKEY_MAX: 8,
   MAX_GALLERY_PHOTOS: 20,
